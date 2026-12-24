@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shyam Aalu Bhandar - Delhi Wholesale</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f1ea; color: #333; }
+    header { background: #5c4033; color: #fff; text-align: center; padding: 20px; }
+    .container { max-width: 600px; margin: 20px auto; padding: 15px; }
+    .card { background: #fff; padding: 15px; margin-bottom: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .price { color: #2e7d32; font-size: 20px; font-weight: bold; }
+    input, select, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-size: 16px; }
+    button { background: #25D366; color: #fff; border: none; font-weight: bold; cursor: pointer; margin-top: 15px; }
+    button:hover { background: #1ebc57; }
+    .note { font-size: 13px; color: #666; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🥔 Shree Shyam Aalu Bhandar</h1>
+    
+    <p>Puri Delhi mein wholesale supply — Taaza mandi rate</p>
+  </header>
+
+  <div class="container">
+    <h2>Aaj ke Taaza Rate (49 kg Bori)</h2>
+    <div id="rates">Loading rates...</div>
+
+    <div class="card">
+      <h2>Order Book Karein</h2>
+      <label>Naam / Dukaan ka Naam:</label>
+      <input type="text" id="name" placeholder="Jaise: Sharma Samosa Wala">
+
+      <label>Aalu ki Variety:</label>
+      <select id="variety"></select>
+
+      <label>Kitni Bori (49kg) chahiye?</label>
+      <input type="number" id="qty" value="2" min="1">
+
+      <label>Delhi mein Area / Location:</label>
+      <input type="text" id="area" placeholder="Jaise: Nangloi, Rohini, Karol Bagh">
+
+      <button onclick="sendWhatsApp(917827665410)">WhatsApp par Order Bhejein</button>
+      <p class="note">*3797 ka rate mandi ke hisaab se confirm kiya jayega.</p>
+    </div>
+  </div>
+
+  <script>
+    // 1. Apni Google Sheet ID yahan dalein (optional - live rate ke liye)
+    const SHEET_ID = "";
+    // 2. Apna WhatsApp number 91 ke saath dalein
+    const MY_PHONE = "917827665410";
+
+    const fallbackRates = [
+      { variety: "Chipsona", bori: "1500", kg: "30", minOrder: "2 Bori" },
+      { variety: "Frysona", bori: "1460", kg: "29.2", minOrder: "2 Bori" },
+      { variety: "Surya (Pahadi)", bori: "1800", kg: "36", minOrder: "2 Bori" },
+      { variety: "3797", bori: "Rate Puchhein", kg: "-", minOrder: "2 Bori" },
+      { variety: "Hybrid", bori: "1000", kg: "20", minOrder: "2 Bori" }
+    ];
+
+    function renderRates(items) {
+      const ratesDiv = document.getElementById("rates");
+      const select = document.getElementById("variety");
+      ratesDiv.innerHTML = "";
+      select.innerHTML = "";
+
+      items.forEach(item => {
+        const isNumber = !isNaN(Number(item.bori)) && item.bori !== "";
+        const boriText = isNumber ? `₹${item.bori} / Bori` : item.bori;
+        const kgText = item.kg && item.kg !== "-" ? ` (₹${item.kg}/kg)` : "";
+
+        ratesDiv.innerHTML += `
+          <div class="card">
+            <h3>${item.variety}</h3>
+            <p class="price">${boriText}${kgText}</p>
+            <p>Min order: ${item.minOrder || "2 Bori"}</p>
+          </div>`;
+
+        const opt = document.createElement("option");
+        const label = isNumber ? `${item.variety} (₹${item.bori}/bori)` : `${item.variety} (Rate Puchhein)`;
+        opt.value = label;
+        opt.textContent = label;
+        select.appendChild(opt);
+      });
+    }
+
+    if (SHEET_ID) {
+      const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`;
+      fetch(url)
+        .then(res => res.text())
+        .then(text => {
+          const json = JSON.parse(text.substr(47).slice(0, -2));
+          const rows = json.table.rows
+            .map(r => ({
+              variety: r.c[0]?.v || "",
+              bori: r.c[1]?.v ?? "",
+              kg: r.c[2]?.v ?? "",
+              minOrder: r.c[3]?.v || "2 Bori"
+            }))
+            .filter(item => item.variety);
+          renderRates(rows.length ? rows : fallbackRates);
+        })
+        .catch(() => renderRates(fallbackRates));
+    } else {
+      renderRates(fallbackRates);
+    }
+
+    function sendWhatsApp() {
+      const name = document.getElementById("name").value.trim();
+      const variety = document.getElementById("variety").value;
+      const qty = document.getElementById("qty").value;
+      const area = document.getElementById("area").value.trim();
+      if (!name || !area) return alert("Kripya apna naam aur area likhein.");
+
+      const msg = `Namaste Shyam Aalu Bhandar, order:%0A*Naam:* ${name}%0A*Variety:* ${variety}%0A*Qty:* ${qty} Bori%0A*Area:* ${area}`;
+      window.open(`https://wa.me/${MY_PHONE}?text=${msg}`, "_blank");
+    }
+  </script>
+</body>
+</html>
